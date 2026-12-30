@@ -111,13 +111,6 @@ TW_DEFAULT_BRIGHTNESS := 8192
 TW_FRAMERATE := 120
 TW_SUPPORT_INPUT_AIDL_HAPTICS := true
 
-# Encryption properties
-PRODUCT_PROPERTY_OVERRIDES += \
-    ro.hardware.gatekeeper=mitee \
-    ro.vendor.mtk_mitee_support=1 \
-    ro.vendor.mtk_tee_gp_support=1 \
-    ro.crypto.volume.filenames_mode=aes-256-cts
-
 # Verified Boot
 BOARD_AVB_ENABLE := true
 BOARD_AVB_MAKE_VBMETA_IMAGE_ARGS += --flags 3

@@ -44,3 +44,10 @@ PRODUCT_PROPERTY_OVERRIDES += \
 
 PRODUCT_SHIPPING_API_LEVEL := 36
 BOARD_SHIPPING_API_LEVEL := 202404
+
+# Encryption properties
+PRODUCT_PROPERTY_OVERRIDES += \
+    ro.hardware.gatekeeper=mitee \
+    ro.vendor.mtk_mitee_support=1 \
+    ro.vendor.mtk_tee_gp_support=1 \
+    ro.crypto.volume.filenames_mode=aes-256-cts
