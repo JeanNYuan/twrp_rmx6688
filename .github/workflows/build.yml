@@ -1,0 +1,128 @@
+name: Build TWRP for RMX6688
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_target:
+        description: "make target (vendorbootimage / bootimage)"
+        required: false
+        default: "vendorbootimage bootimage"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    env:
+      TWRP_SOURCE: ${{ github.workspace }}/twrp
+      DEVICE_REPO: ${{ github.workspace }}/device-repo
+    steps:
+      - name: Free disk space
+        run: |
+          echo "== before =="; df -h / /mnt || true
+          sudo rm -rf \
+            /usr/share/dotnet \
+            /usr/local/lib/android \
+            /opt/ghc \
+            /opt/hostedtoolcache \
+            /usr/local/share/boost \
+            /opt/android-sdk \
+            /usr/lib/android-sdk \
+            /usr/local/lib/node_modules \
+            /usr/share/swift \
+            /usr/local/.ghcup \
+            /opt/microsoft || true
+          sudo apt-get clean
+          echo "== after =="; df -h / /mnt || true
+
+      - name: Add swap space
+        run: |
+          sudo fallocate -l 16G /swapfile-ci
+          sudo chmod 600 /swapfile-ci
+          sudo mkswap /swapfile-ci
+          sudo swapon /swapfile-ci
+          swapon --show
+          free -h
+
+      - name: Prepare build host
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y --no-install-recommends \
+            bc bison build-essential flex git-lfs gperf lib32z1-dev libelf-dev \
+            libssl-dev libxml2-utils lz4 lzop rsync squashfs-tools \
+            unzip xsltproc zip zlib1g-dev cpio libncurses-dev python3 \
+            xz-utils ca-certificates file
+          curl -fsSL https://storage.googleapis.com/git-repo-downloads/repo -o /usr/local/bin/repo
+          sudo chmod +x /usr/local/bin/repo
+          git config --global user.name "TWRP Builder"
+          git config --global user.email "twrp-builder@users.noreply.github.com"
+          git config --global advice.detachedHead false
+          df -h .
+
+      - name: Checkout device tree
+        uses: actions/checkout@v4
+        with:
+          path: device-repo
+          fetch-depth: 1
+
+      - name: Sync TWRP 16.0 source
+        run: |
+          set -e
+          mkdir -p "$TWRP_SOURCE"
+          cd "$TWRP_SOURCE"
+          repo init --depth=1 \
+            -u https://github.com/TWRP-Test/platform_manifest_twrp_aosp.git \
+            -b twrp-16.0
+          repo sync -c -j"$(nproc)" --no-tags --no-clone-bundle --optimized-fetch
+          rm -rf .repo/project-objects .repo/projects .repo/logs
+          du -sh "$TWRP_SOURCE"
+          df -h .
+
+      - name: Copy device tree
+        run: |
+          set -e
+          mkdir -p "$TWRP_SOURCE/device/oplus"
+          rsync -a --exclude '.git' --exclude '.github' "$DEVICE_REPO/" "$TWRP_SOURCE/device/oplus/ossi/"
+          ls -la "$TWRP_SOURCE/device/oplus/ossi"
+          ls -la "$TWRP_SOURCE/device/oplus/ossi/prebuilt" "$TWRP_SOURCE/device/oplus/ossi/prebuilt/dtb"
+
+      - name: Build TWRP
+        shell: bash
+        env:
+          ALLOW_MISSING_DEPENDENCIES: "true"
+          BUILD_BROKEN_MISSING_REQUIRED_MODULES: "true"
+          BUILD_BROKEN_DUP_RULES: "true"
+          BUILD_BROKEN_ELF_PREBUILT_PRODUCT_COPY_FILES: "true"
+          LC_ALL: "C"
+        run: |
+          set -eo pipefail
+          cd "$TWRP_SOURCE"
+          source build/envsetup.sh
+          lunch twrp_ossi-bp2a-eng
+          m -j"$(nproc)" ${{ inputs.build_target || 'vendorbootimage bootimage' }} 2>&1 | tee "$HOME/build.log"
+          ls -lh out/target/product/ossi/*.img
+
+      - name: Collect output
+        if: always()
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          for f in vendor_boot.img boot.img recovery.img; do
+            if [ -s "$TWRP_SOURCE/out/target/product/ossi/$f" ]; then
+              cp "$TWRP_SOURCE/out/target/product/ossi/$f" "$GITHUB_WORKSPACE/out/twrp_rmx6688_$f"
+            fi
+          done
+          cp "$HOME/build.log" "$GITHUB_WORKSPACE/out/build.log" 2>/dev/null || true
+          ( cd "$GITHUB_WORKSPACE/out" && sha256sum * > SHA256SUMS.txt ) || true
+          ls -lh "$GITHUB_WORKSPACE/out"
+
+      - name: Upload artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: twrp-rmx6688
+          path: out/*
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 30

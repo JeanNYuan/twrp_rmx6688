@@ -1,19 +1,12 @@
-# TWRP Tree for Realme GT7 CN (RMX6688)
+# TWRP for Realme GT7 CN (RMX6688)
 
-## Spec Sheet
+基于 [alzalamah/twrp-tree-for-Realme-GT7-cn-RMX6688-](https://github.com/alzalamah/twrp-tree-for-Realme-GT7-cn-RMX6688-) 设备树，
+补入从本机原厂 `boot.img` 提取的 kernel (6.6.118-android15, lz4_legacy) 与 DTB，
+使用 [TWRP-Test twrp-16.0](https://github.com/TWRP-Test/platform_manifest_twrp_aosp) (Android 16 / GUI2) 通过 GitHub Actions 编译。
 
-| Feature                 | Specification                     |
-| :---------------------- | :-------------------------------- |
-| CPU                     | Octa-core (1x3.73 GHz Cortex-X925 & 3x3.3 GHz Cortex-X4 & 4x2.4 GHz Cortex-A720)      |
-| Chipset                 | Mediatek Dimensity 9400+ (3 nm)   |
-| GPU                     | Immortalis-G925 MC12           |
-| Memory                  | 12/16 GB                          |
-| Shipped Android Version | 15                             |
-| Storage                 | 256/512/1024 GB                          |
-| Battery                 | 7200 mAh (non-removable)          |
-| Dimensions              | 162.4 x 76 x 8.3 mm                 |
-| Display                 | 2800x1280 pixels, 6.8 (~453 PPI)  |
-| Rear Camera             | 50 MP , 8 MP , LED flash                  |
-| Front Camera            | 16 MP                              |
-| Release Date            | April 2025                      |
+## 构建
+Actions -> "Build TWRP for RMX6688" -> Run workflow。产物为 `boot.img` / `vendor_boot.img`。
 
+## 刷入
+设备为 A/B + recovery-as-boot；请先解禁 vbmeta 再用 fastboot 刷入对应镜像。
+刷机有风险，请先备份原厂 `boot` / `vendor_boot` / `vbmeta` 分区。
