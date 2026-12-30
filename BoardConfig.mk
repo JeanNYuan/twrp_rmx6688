@@ -21,7 +21,6 @@ AB_OTA_PARTITIONS += \
     vendor \
     product \
     odm
-BOARD_USES_RECOVERY_AS_BOOT := true
 
 # Architecture
 TARGET_ARCH := arm64
@@ -37,21 +36,18 @@ TARGET_NO_BOOTLOADER := true
 TARGET_COPY_OUT_VENDOR := vendor
 TARGET_COPY_OUT_ODM := odm
 
-# Kernel - prebuilt from stock boot.img (header v4)
-TARGET_FORCE_PREBUILT_KERNEL := true
-TARGET_PREBUILT_KERNEL := $(DEVICE_PATH)/prebuilt/kernel
-BOARD_KERNEL_IMAGE_NAME := Image
+# GKI vendor_boot (header v4), aligned with verified MT6991 dash tree
+TARGET_NO_KERNEL := true
+TARGET_NO_RECOVERY := true
+BOARD_USES_GENERIC_KERNEL_IMAGE := true
+BOARD_BOOT_HEADER_VERSION := 4
 BOARD_KERNEL_BASE := 0x00000000
 BOARD_KERNEL_PAGESIZE := 4096
-BOARD_KERNEL_CMDLINE := bootopt=64S3,32N2,64N2 buildvariant=user
-BOARD_MKBOOTIMG_ARGS += --header_version 4
-BOARD_MKBOOTIMG_ARGS += --kernel_offset 0x80000000
-BOARD_MKBOOTIMG_ARGS += --ramdisk_offset 0xa6f00000
-BOARD_MKBOOTIMG_ARGS += --tags_offset 0x87c80000
-BOARD_MKBOOTIMG_ARGS += --dtb_offset 0x87c80000
-BOARD_PREBUILT_DTBIMAGE_DIR := $(DEVICE_PATH)/prebuilt/dtb
-BOARD_MKBOOTIMG_ARGS += --board ""
+BOARD_KERNEL_CMDLINE := bootopt=64S3,32N2,64N2
+BOARD_MKBOOTIMG_ARGS += --header_version 4 --kernel_offset 0x80000000 --ramdisk_offset 0xa6f00000
+BOARD_MKBOOTIMG_ARGS += --tags_offset 0x87c80000 --dtb_offset 0x87c80000 --board ""
 BOARD_INCLUDE_DTB_IN_BOOTIMG := true
+BOARD_PREBUILT_DTBIMAGE_DIR := $(DEVICE_PATH)/prebuilt/dtb
 
 # Partitions
 BOARD_BOOTIMAGE_PARTITION_SIZE := 67108864
