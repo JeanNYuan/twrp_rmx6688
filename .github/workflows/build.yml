@@ -39,7 +39,7 @@ jobs:
 
       - name: Add swap space
         run: |
-          sudo fallocate -l 16G /swapfile-ci
+          sudo fallocate -l 32G /swapfile-ci
           sudo chmod 600 /swapfile-ci
           sudo mkswap /swapfile-ci
           sudo swapon /swapfile-ci
@@ -101,7 +101,8 @@ jobs:
           cd "$TWRP_SOURCE"
           source build/envsetup.sh
           lunch twrp_ossi-bp2a-eng
-          m -j"$(nproc)" ${{ inputs.build_target || 'vendorbootimage' }} 2>&1 | tee "$HOME/build.log"
+          echo "=== mem before build ==="; free -h; swapon --show
+          m -j2 ${{ inputs.build_target || 'vendorbootimage' }} 2>&1 | tee "$HOME/build.log"
           ls -lh out/target/product/ossi/*.img
 
       - name: Collect output
